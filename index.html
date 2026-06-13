@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>TE-Bingo</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: linear-gradient(270deg, #74ebd5, #acb6e5, #fddb92);
+      background-size: 600% 600%;
+      animation: fondoAnimado 15s ease infinite;
+    }
+
+    @keyframes fondoAnimado {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    h1 {
+      color: #fff;
+      text-shadow: 0 0 10px #000;
+      margin-top: 30px;
+    }
+
+    .numero-actual {
+      font-size: 55px;
+      margin: 30px 0 10px;
+      color: #fff;
+      opacity: 0;
+      text-align: center;
+      transform: scale(0.5);
+      transition: all 0.4s ease-out;
+      text-shadow: 0 0 15px #000;
+    }
+
+    .numero-actual.visible {
+      opacity: 1;
+      transform: scale(1);
+      animation: flash 1s ease-out;
+    }
+
+    @keyframes flash {
+      0% { color: #fff; }
+      50% { color: #4caf50; text-shadow: 0 0 20px #4caf50; }
+      100% { color: #fff; }
+    }
+
+    #contador {
+      color: #241919;
+      font-size: 20px;
+      font-family: Arial, Helvetica, sans-serif;
+      margin-bottom: 20px;
+      text-shadow: 0 0 5px #000;
+    }
+
+    .boton {
+      padding: 15px 30px;
+      font-size: 20px;
+      margin: 10px;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      background-color: #ffffffcc;
+      color: #000;
+      font-weight: bold;
+      transition: transform 0.3s, background-color 0.3s;
+    }
+
+    .boton:hover {
+      background-color: #f0f0f0;
+      transform: scale(1.05);
+    }
+
+    .grilla {
+      display: grid;
+      grid-template-columns: repeat(15, 1fr);
+      gap: 5px;
+      max-width: 950px;
+      margin: 30px auto;
+      padding: 10px;
+      margin-bottom: 60px;
+    }
+
+    .celda {
+      background: rgba(255, 255, 255, 0.85);
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-weight: bold;
+      transition: background-color 0.3s, color 0.3s, transform 0.2s;
+    }
+
+    .celda.sorteado {
+      background: #4caf50;
+      color: white;
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Bingo 🎱</h1>
+
+  <div class="numero-actual" id="actual">Presioná "Sacar número"</div>
+  <div id="contador">Bolas restantes: 90</div>
+
+  <button class="boton" onclick="sacarNumero()">Sacar número</button>
+  <button class="boton" onclick="reiniciarJuego()">🔄 Reiniciar</button>
+
+  <div class="grilla" id="grilla"></div>
+
+  <script>
+    let numeros, sacados = [];
+
+    function inicializarGrilla() {
+      const contenedor = document.getElementById("grilla");
+      contenedor.innerHTML = "";
+      for (let i = 1; i <= 90; i++) {
+        const celda = document.createElement("div");
+        celda.className = "celda";
+        celda.id = "num-" + i;
+        celda.innerText = i;
+        contenedor.appendChild(celda);
+      }
+    }
+
+    function actualizarContador() {
+      const contador = document.getElementById("contador");
+      contador.textContent = `Bolas restantes: ${numeros.length}`;
+    }
+
+    function sacarNumero() {
+      if (numeros.length === 0) {
+        const mensaje = "¡Fin del juego!";
+        document.getElementById("actual").innerText = mensaje;
+        hablar(mensaje);
+        actualizarContador();
+        return;
+      }
+
+      const index = Math.floor(Math.random() * numeros.length);
+      const num = numeros.splice(index, 1)[0];
+      sacados.push(num);
+
+      const actual = document.getElementById("actual");
+
+      actual.classList.remove("visible");
+      void actual.offsetWidth;
+
+      const texto = `${num}`;
+      actual.innerText = texto;
+      actual.classList.add("visible");
+
+      document.getElementById("num-" + num).classList.add("sorteado");
+
+      setTimeout(() => {
+        hablar(texto);
+      }, 500);
+
+      actualizarContador();
+    }
+
+    function reiniciarJuego() {
+      numeros = Array.from({ length: 90 }, (_, i) => i + 1);
+      sacados = [];
+
+      document.getElementById("actual").classList.remove("visible");
+      document.getElementById("actual").innerText = "Presioná \"Sacar número\"";
+
+      speechSynthesis.cancel();
+
+      inicializarGrilla();
+      actualizarContador();
+      document.getElementById("actual").classList.add("visible");
+    }
+
+    reiniciarJuego();
+  </script>
+
+</body>
+</html>
