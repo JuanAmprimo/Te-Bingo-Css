@@ -257,6 +257,11 @@
         <h2>Historial de números</h2>
         <div class="historial" id="historial" aria-label="Números sorteados">Aquí aparecerán los últimos números sacados.</div>
       </div>
+
+      <div class="historial-panel">
+        <h2>Registro permanente</h2>
+        <div class="historial" id="registro-permanente" aria-label="Registro permanente de números sorteados">Los números sorteados se guardan aquí aunque reinicies.</div>
+      </div>
     </section>
 
     <section class="grilla" id="grilla" aria-label="Tablero de números"></section>
@@ -266,13 +271,18 @@
 
   <script>
     const maxNumero = 90;
+    const storageKey = 'te-bingo-estado';
+    const registroKey = 'te-bingo-registro';
+
     let numeros = [];
     let sacados = [];
+    let registroCompleto = [];
 
     const actualElemento = document.getElementById('actual');
     const contadorElemento = document.getElementById('contador');
     const sorteadosElemento = document.getElementById('sorteados');
     const historialElemento = document.getElementById('historial');
+    const registroElemento = document.getElementById('registro-permanente');
     const botonSacar = document.getElementById('boton-sacar');
     const puedeHablar = 'speechSynthesis' in window;
 
@@ -284,28 +294,86 @@
         celda.className = 'celda';
         celda.id = 'num-' + i;
         celda.textContent = i;
+        if (sacados.includes(i)) {
+          celda.classList.add('sorteado');
+        }
         contenedor.appendChild(celda);
       }
+    }
+
+    function guardarEstado() {
+      const estado = {
+        numeros,
+        sacados,
+        actual: actualElemento.textContent
+      };
+      localStorage.setItem(storageKey, JSON.stringify(estado));
+      localStorage.setItem(registroKey, JSON.stringify(registroCompleto));
+    }
+
+    function cargarEstado() {
+      const estadoGuardado = localStorage.getItem(storageKey);
+      const registroGuardado = localStorage.getItem(registroKey);
+
+      if (registroGuardado) {
+        try {
+          registroCompleto = JSON.parse(registroGuardado);
+        } catch {
+          registroCompleto = [];
+        }
+      }
+
+      if (estadoGuardado) {
+        try {
+          const estado = JSON.parse(estadoGuardado);
+          if (Array.isArray(estado.numeros) && Array.isArray(estado.sacados)) {
+            numeros = estado.numeros;
+            sacados = estado.sacados;
+            actualElemento.textContent = estado.actual || 'Presiona "Sacar número"';
+            return;
+          }
+        } catch {
+          // ignore invalid state and reiniciar
+        }
+      }
+
+      numeros = Array.from({ length: maxNumero }, (_, i) => i + 1);
+      sacados = [];
     }
 
     function actualizarContador() {
       contadorElemento.textContent = `Bolas restantes: ${numeros.length}`;
       sorteadosElemento.textContent = `Sorteadas: ${sacados.length}`;
       botonSacar.disabled = numeros.length === 0;
+      guardarEstado();
     }
 
     function actualizarHistorial() {
       historialElemento.innerHTML = '';
       if (sacados.length === 0) {
         historialElemento.textContent = 'Aquí aparecerán los últimos números sacados.';
-        return;
+      } else {
+        sacados.slice().reverse().forEach(numero => {
+          const item = document.createElement('span');
+          item.textContent = numero;
+          historialElemento.appendChild(item);
+        });
       }
+      guardarEstado();
+    }
 
-      sacados.slice().reverse().forEach(numero => {
-        const item = document.createElement('span');
-        item.textContent = numero;
-        historialElemento.appendChild(item);
-      });
+    function actualizarRegistroCompleto() {
+      registroElemento.innerHTML = '';
+      if (registroCompleto.length === 0) {
+        registroElemento.textContent = 'Los números sorteados se guardan aquí aunque reinicies.';
+      } else {
+        registroCompleto.slice().reverse().forEach(numero => {
+          const item = document.createElement('span');
+          item.textContent = numero;
+          registroElemento.appendChild(item);
+        });
+      }
+      guardarEstado();
     }
 
     function hablar(texto) {
@@ -322,12 +390,16 @@
         const mensaje = '¡Fin del juego!';
         actualElemento.textContent = mensaje;
         hablar(mensaje);
+        guardarEstado();
         return;
       }
 
       const index = Math.floor(Math.random() * numeros.length);
       const numero = numeros.splice(index, 1)[0];
       sacados.push(numero);
+      if (!registroCompleto.includes(numero)) {
+        registroCompleto.push(numero);
+      }
 
       actualElemento.classList.remove('visible');
       void actualElemento.offsetWidth;
@@ -340,10 +412,15 @@
 
       actualizarContador();
       actualizarHistorial();
+      actualizarRegistroCompleto();
       hablar(numero.toString());
     }
 
     function reiniciarJuego() {
+      if (sacados.length > 0) {
+        registroCompleto = Array.from(new Set([...registroCompleto, ...sacados])).sort((a, b) => a - b);
+      }
+
       numeros = Array.from({ length: maxNumero }, (_, i) => i + 1);
       sacados = [];
       speechSynthesis.cancel();
@@ -353,6 +430,7 @@
       inicializarGrilla();
       actualizarContador();
       actualizarHistorial();
+      actualizarRegistroCompleto();
     }
 
     document.addEventListener('keydown', (event) => {
@@ -362,7 +440,11 @@
       }
     });
 
-    reiniciarJuego();
+    cargarEstado();
+    inicializarGrilla();
+    actualizarContador();
+    actualizarHistorial();
+    actualizarRegistroCompleto();
   </script>
 </body>
 </html>
