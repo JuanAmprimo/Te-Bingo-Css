@@ -2,21 +2,30 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TE-Bingo</title>
   <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      background-color: #eef5ff;
+      color: #1f2937;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: sans-serif;
       margin: 0;
-      padding: 0;
       min-height: 100vh;
-      overflow-x: hidden;
-      overflow-y: auto;
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      background: linear-gradient(270deg, #74ebd5, #acb6e5, #fddb92);
-      background-size: 600% 600%;
-      animation: fondoAnimado 15s ease infinite;
+      justify-content: center;
+      background: linear-gradient(135deg, #74ebd5 0%, #acb6e5 45%, #fddb92 100%);
+      background-size: 400% 400%;
+      animation: fondoAnimado 18s ease infinite;
     }
 
     @keyframes fondoAnimado {
@@ -25,21 +34,48 @@
       100% { background-position: 0% 50%; }
     }
 
-    h1 {
-      color: #fff;
-      text-shadow: 0 0 10px #000;
-      margin-top: 30px;
+    .contenedor {
+      width: min(1200px, 100%);
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      color: #ffffff;
+      text-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+      margin: 0;
+    }
+
+    header p {
+      margin: 12px auto 0;
+      max-width: 720px;
+      color: #f6f7ff;
+      font-size: 1.05rem;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
+      padding: 24px;
+      margin-bottom: 24px;
+      backdrop-filter: blur(10px);
     }
 
     .numero-actual {
-      font-size: 55px;
-      margin: 30px 0 10px;
-      color: #fff;
+      font-size: clamp(3rem, 7vw, 6rem);
+      margin: 0 0 12px;
+      color: #1d2939;
       opacity: 0;
+      transform: scale(0.7);
+      transition: transform 0.4s ease, opacity 0.4s ease;
       text-align: center;
-      transform: scale(0.5);
-      transition: all 0.4s ease-out;
-      text-shadow: 0 0 15px #000;
     }
 
     .numero-actual.visible {
@@ -49,142 +85,284 @@
     }
 
     @keyframes flash {
-      0% { color: #fff; }
-      50% { color: #4caf50; text-shadow: 0 0 20px #4caf50; }
-      100% { color: #fff; }
+      0% { color: #1d2939; }
+      50% { color: #0f766e; text-shadow: 0 0 24px rgba(16, 185, 129, 0.6); }
+      100% { color: #1d2939; }
     }
 
-    #contador {
-      color: #241919;
-      font-size: 20px;
-      font-family: Arial, Helvetica, sans-serif;
+    .estado {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px;
       margin-bottom: 20px;
-      text-shadow: 0 0 5px #000;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .estado span {
+      background: #f8fafc;
+      border-radius: 999px;
+      padding: 10px 18px;
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.05);
+    }
+
+    .botones {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 20px;
     }
 
     .boton {
-      padding: 15px 30px;
-      font-size: 20px;
-      margin: 10px;
+      all: unset;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 180px;
+      padding: 14px 22px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 1rem;
+      font-weight: 700;
       cursor: pointer;
-      border: none;
-      border-radius: 8px;
-      background-color: #ffffffcc;
-      color: #000;
-      font-weight: bold;
-      transition: transform 0.3s, background-color 0.3s;
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.12);
+      transition: transform 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
+      text-align: center;
     }
 
-    .boton:hover {
-      background-color: #f0f0f0;
-      transform: scale(1.05);
+    .boton:hover,
+    .boton:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 28px rgba(15, 23, 42, 0.18);
+      background: #f8fafc;
+      outline: none;
+    }
+
+    .boton:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: 0 10px 20px rgba(15, 23, 42, 0.08);
     }
 
     .grilla {
       display: grid;
-      grid-template-columns: repeat(15, 1fr);
-      gap: 5px;
-      max-width: 950px;
-      margin: 30px auto;
-      padding: 10px;
-      margin-bottom: 60px;
+      grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+      gap: 8px;
+      max-width: 980px;
+      margin: 0 auto;
     }
 
     .celda {
-      background: rgba(255, 255, 255, 0.85);
-      padding: 10px;
-      border: 1px solid #ccc;
-      border-radius: 5px;
-      font-weight: bold;
-      transition: background-color 0.3s, color 0.3s, transform 0.2s;
+      display: grid;
+      place-items: center;
+      min-height: 48px;
+      border-radius: 14px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: rgba(255, 255, 255, 0.75);
+      color: #102a43;
+      font-weight: 700;
+      transition: transform 0.2s ease, background-color 0.3s ease, color 0.3s ease;
     }
 
     .celda.sorteado {
-      background: #4caf50;
+      background: #0f766e;
       color: white;
-      transform: scale(1.1);
+      transform: scale(1.05);
+    }
+
+    .historial-panel {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .historial-panel h2 {
+      font-size: 1.1rem;
+      margin: 0;
+      color: #0f172a;
+    }
+
+    .historial {
+      min-height: 56px;
+      max-height: 150px;
+      overflow-x: auto;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .historial span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 999px;
+      background: #93c5fd;
+      color: #1e3a8a;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 0 12px;
+    }
+
+    footer {
+      text-align: center;
+      color: #e2e8f0;
+      margin-top: 18px;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 640px) {
+      .boton {
+        min-width: 100%;
+      }
+
+      .estado {
+        flex-direction: column;
+        align-items: center;
+      }
     }
   </style>
 </head>
 <body>
+  <div class="contenedor">
+    <header>
+      <h1>TE-Bingo 🎱</h1>
+      <p>Presiona el botón o la tecla <strong>Enter</strong> para sacar un número aleatorio del 1 al 90. El historial y las celdas sorteadas se actualizan automáticamente.</p>
+    </header>
 
-  <h1>Bingo 🎱</h1>
+    <section class="panel" aria-label="Zona de juego">
+      <div class="numero-actual" id="actual" aria-live="polite" aria-atomic="true">Presiona "Sacar número"</div>
 
-  <div class="numero-actual" id="actual">Presioná "Sacar número"</div>
-  <div id="contador">Bolas restantes: 90</div>
+      <div class="estado">
+        <span id="contador">Bolas restantes: 90</span>
+        <span id="sorteados">Sorteadas: 0</span>
+      </div>
 
-  <button class="boton" onclick="sacarNumero()">Sacar número</button>
-  <button class="boton" onclick="reiniciarJuego()">🔄 Reiniciar</button>
+      <div class="botones">
+        <button type="button" class="boton" id="boton-sacar" onclick="sacarNumero()">Sacar número</button>
+        <button type="button" class="boton" onclick="reiniciarJuego()">🔄 Reiniciar</button>
+      </div>
 
-  <div class="grilla" id="grilla"></div>
+      <div class="historial-panel">
+        <h2>Historial de números</h2>
+        <div class="historial" id="historial" aria-label="Números sorteados">Aquí aparecerán los últimos números sacados.</div>
+      </div>
+    </section>
+
+    <section class="grilla" id="grilla" aria-label="Tablero de números"></section>
+
+    <footer>Actualiza la página para reiniciar si el navegador no reproduce voz.</footer>
+  </div>
 
   <script>
-    let numeros, sacados = [];
+    const maxNumero = 90;
+    let numeros = [];
+    let sacados = [];
+
+    const actualElemento = document.getElementById('actual');
+    const contadorElemento = document.getElementById('contador');
+    const sorteadosElemento = document.getElementById('sorteados');
+    const historialElemento = document.getElementById('historial');
+    const botonSacar = document.getElementById('boton-sacar');
+    const puedeHablar = 'speechSynthesis' in window;
 
     function inicializarGrilla() {
-      const contenedor = document.getElementById("grilla");
-      contenedor.innerHTML = "";
-      for (let i = 1; i <= 90; i++) {
-        const celda = document.createElement("div");
-        celda.className = "celda";
-        celda.id = "num-" + i;
-        celda.innerText = i;
+      const contenedor = document.getElementById('grilla');
+      contenedor.innerHTML = '';
+      for (let i = 1; i <= maxNumero; i++) {
+        const celda = document.createElement('div');
+        celda.className = 'celda';
+        celda.id = 'num-' + i;
+        celda.textContent = i;
         contenedor.appendChild(celda);
       }
     }
 
     function actualizarContador() {
-      const contador = document.getElementById("contador");
-      contador.textContent = `Bolas restantes: ${numeros.length}`;
+      contadorElemento.textContent = `Bolas restantes: ${numeros.length}`;
+      sorteadosElemento.textContent = `Sorteadas: ${sacados.length}`;
+      botonSacar.disabled = numeros.length === 0;
+    }
+
+    function actualizarHistorial() {
+      historialElemento.innerHTML = '';
+      if (sacados.length === 0) {
+        historialElemento.textContent = 'Aquí aparecerán los últimos números sacados.';
+        return;
+      }
+
+      sacados.slice().reverse().forEach(numero => {
+        const item = document.createElement('span');
+        item.textContent = numero;
+        historialElemento.appendChild(item);
+      });
+    }
+
+    function hablar(texto) {
+      if (!puedeHablar) return;
+      speechSynthesis.cancel();
+      const mensaje = new SpeechSynthesisUtterance(texto);
+      mensaje.lang = 'es-ES';
+      mensaje.rate = 0.95;
+      speechSynthesis.speak(mensaje);
     }
 
     function sacarNumero() {
       if (numeros.length === 0) {
-        const mensaje = "¡Fin del juego!";
-        document.getElementById("actual").innerText = mensaje;
+        const mensaje = '¡Fin del juego!';
+        actualElemento.textContent = mensaje;
         hablar(mensaje);
-        actualizarContador();
         return;
       }
 
       const index = Math.floor(Math.random() * numeros.length);
-      const num = numeros.splice(index, 1)[0];
-      sacados.push(num);
+      const numero = numeros.splice(index, 1)[0];
+      sacados.push(numero);
 
-      const actual = document.getElementById("actual");
+      actualElemento.classList.remove('visible');
+      void actualElemento.offsetWidth;
 
-      actual.classList.remove("visible");
-      void actual.offsetWidth;
+      actualElemento.textContent = numero;
+      actualElemento.classList.add('visible');
 
-      const texto = `${num}`;
-      actual.innerText = texto;
-      actual.classList.add("visible");
-
-      document.getElementById("num-" + num).classList.add("sorteado");
-
-      setTimeout(() => {
-        hablar(texto);
-      }, 500);
+      const celda = document.getElementById('num-' + numero);
+      if (celda) celda.classList.add('sorteado');
 
       actualizarContador();
+      actualizarHistorial();
+      hablar(numero.toString());
     }
 
     function reiniciarJuego() {
-      numeros = Array.from({ length: 90 }, (_, i) => i + 1);
+      numeros = Array.from({ length: maxNumero }, (_, i) => i + 1);
       sacados = [];
-
-      document.getElementById("actual").classList.remove("visible");
-      document.getElementById("actual").innerText = "Presioná \"Sacar número\"";
-
       speechSynthesis.cancel();
 
+      actualElemento.classList.remove('visible');
+      actualElemento.textContent = 'Presiona "Sacar número"';
       inicializarGrilla();
       actualizarContador();
-      document.getElementById("actual").classList.add("visible");
+      actualizarHistorial();
     }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && document.activeElement === document.body) {
+        event.preventDefault();
+        sacarNumero();
+      }
+    });
 
     reiniciarJuego();
   </script>
-
 </body>
 </html>
