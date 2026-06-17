@@ -60,12 +60,41 @@
     }
 
     .panel {
+      position: relative;
       background: rgba(255, 255, 255, 0.9);
       border-radius: 24px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
       padding: 24px;
       margin-bottom: 24px;
       backdrop-filter: blur(10px);
+    }
+
+    .boton-reiniciar {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      all: unset;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 18px;
+      border-radius: 999px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(15, 23, 42, 0.12);
+      transition: transform 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
+      text-align: center;
+    }
+
+    .boton-reiniciar:hover,
+    .boton-reiniciar:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 24px rgba(15, 23, 42, 0.18);
+      background: #eff6ff;
+      outline: none;
     }
 
     .numero-actual {
@@ -241,6 +270,8 @@
     </header>
 
     <section class="panel" aria-label="Zona de juego">
+      <button type="button" class="boton-reiniciar" onclick="reiniciarJuego()">🔄 Reiniciar</button>
+
       <div class="numero-actual" id="actual" aria-live="polite" aria-atomic="true">Presiona "Sacar número"</div>
 
       <div class="estado">
@@ -250,17 +281,11 @@
 
       <div class="botones">
         <button type="button" class="boton" id="boton-sacar" onclick="sacarNumero()">Sacar número</button>
-        <button type="button" class="boton" onclick="reiniciarJuego()">🔄 Reiniciar</button>
       </div>
 
       <div class="historial-panel">
         <h2>Historial de números</h2>
         <div class="historial" id="historial" aria-label="Números sorteados">Aquí aparecerán los últimos números sacados.</div>
-      </div>
-
-      <div class="historial-panel">
-        <h2>Registro permanente</h2>
-        <div class="historial" id="registro-permanente" aria-label="Registro permanente de números sorteados">Los números sorteados se guardan aquí aunque reinicies.</div>
       </div>
     </section>
 
@@ -272,17 +297,14 @@
   <script>
     const maxNumero = 90;
     const storageKey = 'te-bingo-estado';
-    const registroKey = 'te-bingo-registro';
 
     let numeros = [];
     let sacados = [];
-    let registroCompleto = [];
 
     const actualElemento = document.getElementById('actual');
     const contadorElemento = document.getElementById('contador');
     const sorteadosElemento = document.getElementById('sorteados');
     const historialElemento = document.getElementById('historial');
-    const registroElemento = document.getElementById('registro-permanente');
     const botonSacar = document.getElementById('boton-sacar');
     const puedeHablar = 'speechSynthesis' in window;
 
@@ -308,20 +330,10 @@
         actual: actualElemento.textContent
       };
       localStorage.setItem(storageKey, JSON.stringify(estado));
-      localStorage.setItem(registroKey, JSON.stringify(registroCompleto));
     }
 
     function cargarEstado() {
       const estadoGuardado = localStorage.getItem(storageKey);
-      const registroGuardado = localStorage.getItem(registroKey);
-
-      if (registroGuardado) {
-        try {
-          registroCompleto = JSON.parse(registroGuardado);
-        } catch {
-          registroCompleto = [];
-        }
-      }
 
       if (estadoGuardado) {
         try {
@@ -362,20 +374,6 @@
       guardarEstado();
     }
 
-    function actualizarRegistroCompleto() {
-      registroElemento.innerHTML = '';
-      if (registroCompleto.length === 0) {
-        registroElemento.textContent = 'Los números sorteados se guardan aquí aunque reinicies.';
-      } else {
-        registroCompleto.slice().reverse().forEach(numero => {
-          const item = document.createElement('span');
-          item.textContent = numero;
-          registroElemento.appendChild(item);
-        });
-      }
-      guardarEstado();
-    }
-
     function hablar(texto) {
       if (!puedeHablar) return;
       speechSynthesis.cancel();
@@ -397,9 +395,6 @@
       const index = Math.floor(Math.random() * numeros.length);
       const numero = numeros.splice(index, 1)[0];
       sacados.push(numero);
-      if (!registroCompleto.includes(numero)) {
-        registroCompleto.push(numero);
-      }
 
       actualElemento.classList.remove('visible');
       void actualElemento.offsetWidth;
@@ -412,13 +407,13 @@
 
       actualizarContador();
       actualizarHistorial();
-      actualizarRegistroCompleto();
       hablar(numero.toString());
     }
 
     function reiniciarJuego() {
       if (sacados.length > 0) {
-        registroCompleto = Array.from(new Set([...registroCompleto, ...sacados])).sort((a, b) => a - b);
+        const confirmar = window.confirm('¿Estás seguro de reiniciar? Se perderá la partida actual.');
+        if (!confirmar) return;
       }
 
       numeros = Array.from({ length: maxNumero }, (_, i) => i + 1);
@@ -430,7 +425,6 @@
       inicializarGrilla();
       actualizarContador();
       actualizarHistorial();
-      actualizarRegistroCompleto();
     }
 
     document.addEventListener('keydown', (event) => {
@@ -444,7 +438,6 @@
     inicializarGrilla();
     actualizarContador();
     actualizarHistorial();
-    actualizarRegistroCompleto();
   </script>
 </body>
 </html>
